@@ -20,6 +20,7 @@ improve the result.
 - Put knowledge in the right place. Prefer existing docs and code comments over
 creating new top-level files.
 - Use comments sparingly and focus them on why, not what.
+- for architecturally significant changes, create an ADR using the `adr` skill
 
 ## Safety and Security
 
