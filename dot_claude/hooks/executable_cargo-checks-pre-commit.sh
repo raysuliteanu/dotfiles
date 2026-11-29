@@ -77,7 +77,12 @@ JJ_SUB = {
     "commit": ({"-m", "--message", "--tool"}, {"-i", "--interactive", "--editor"}),
     "describe": ({"-m", "--message", "-r", "--revision"}, {"--stdin", "--editor"}),
 }
-GIT_GLOBAL_VALUE = {"-C", "-c"}
+# Only a path is ever forwarded to the helper's own git/jj calls. Config
+# options (`git -c`, `jj --config`) are never forwarded: this hook runs before
+# the permission prompt, so forwarding them would execute settings such as
+# core.fsmonitor from a command the user may still deny. A `git -c` command
+# is therefore unknown and gets the full checks.
+GIT_GLOBAL_VALUE = {"-C"}
 GIT_COMMIT_VALUE = {"-m", "--message", "-F", "--file", "-C", "--reuse-message",
                     "-c", "--reedit-message", "--author", "--date", "-t",
                     "--template", "--fixup", "--squash", "--cleanup", "--trailer"}
@@ -177,7 +182,7 @@ def git_files(args):
     opts, pathspecs = parse(args[i + 1:], GIT_COMMIT_VALUE, GIT_COMMIT_FLAG)
     if opts.get("help"):
         return []
-    git = ["git"] + global_opts
+    git = ["git", "--no-pager", "-c", "core.fsmonitor=false"] + global_opts
     staged = files(git + ["diff", "--cached", "--name-only"])
     if pathspecs:
         listed = files(git + ["diff", "HEAD", "--name-only", "--"] + pathspecs)
