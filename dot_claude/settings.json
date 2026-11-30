@@ -5,6 +5,10 @@
     "sessionUrl": false
   },
   "model": "opus[1m]",
+  "env": {
+    "TMUX": "",
+    "TMUX_TMPDIR": "/Users/raysuliteanu/.cache/claude-tmux"
+  },
   "hooks": {
     "PreToolUse": [
       {
