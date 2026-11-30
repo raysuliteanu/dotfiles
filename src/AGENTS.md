@@ -52,6 +52,8 @@ available.
 Otherwise use `git`.
 - Use `git mv` for tracked file moves.
 - With `jj`, use `jj commit` rather than `jj desc ... && jj new`.
+- With `jj`, refer to commits by change ID (from `jj log`), not git commit
+hash. Signing rewrites commits, so their git hashes change; change IDs do not.
 
 ## Tool Preferences
 
