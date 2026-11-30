@@ -20,7 +20,9 @@ improve the result.
 - Put knowledge in the right place. Prefer existing docs and code comments over
 creating new top-level files.
 - Use comments sparingly and focus them on why, not what.
-- for architecturally significant changes, create an ADR using the `adr` skill
+- For architecturally significant changes, create an ADR (using the `adr` skill
+  if present). Consider inline Y-Statements comments for minor, quickly
+acceptable decisions rather than a full ADR. Ask if unsure which to use.
 
 ## Safety and Security
 
@@ -70,8 +72,8 @@ if needed.
 before propagating errors with `?`.
 - Prefer `expect()` over `unwrap()`, with a concise message explaining why
 failure is impossible.
-- Address `cargo fmt`, `clippy`, and other reported issues before finishing Rust
-changes when those checks are part of the repo workflow.
+- Address `cargo fmt` and `clippy` issues before committing
+- Leverage Newtype pattern for type safety and readability where appropriate
 
 ### Java
 
@@ -86,4 +88,4 @@ errors.
 - Prefer shell scripts for simple scripting tasks; use Python when it clearly
 simplifies the solution.
 - Use `#!/usr/bin/env bash` for bash scripts.
-- Address `shellcheck` findings when working on shell scripts. before committing
+- Address `shellcheck` findings when working on shell scripts before committing
