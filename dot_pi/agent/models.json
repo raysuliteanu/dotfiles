@@ -9,6 +9,12 @@
           "id": "mlx-community/GLM-4.7-Flash-6bit"
         }
       ]
+    },
+    "openrouter": {
+      "modelOverrides": {
+        "moonshotai/kimi-k3.1-pro": { "maxTokens": 32000 },
+        "typesafe/jev-router": { "maxTokens": 16000 }
+      }
     }
   }
 }
