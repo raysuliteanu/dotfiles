@@ -128,5 +128,12 @@
     "claude-opus-5-5": {
       "effortLevel": "medium"
     }
+  },
+  "permissions": {
+    "deny": [
+      "Read(~/.zshrc-secret)",
+      "Edit(~/.zshrc-secret)",
+      "Bash(*zshrc-secret*)"
+    ]
   }
 }
