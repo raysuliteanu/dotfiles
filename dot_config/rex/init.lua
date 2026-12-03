@@ -10,21 +10,23 @@ rex.bind(prefix .. ">c", "client.tab.new")
 
 -- <prefix> s: sesh-style picker over sessions and zoxide directories
 -- (see sesh-pick next to this file); cmd+k keeps the built-in picker
-rex.action{
-  name  = "sesh",
-  title = "Sessions and Directories…",
-  run   = function(ctx, args)
-    local _, err = rex.session.new_layer{
-      bounds = { 0.15, 0.1, 0.7, 0.8 },
-      focus  = true,
-      layout = rex.layout.block{
-        flavor  = "com.superlogical.terminal.shell",
-        options = { command = { os.getenv("HOME") .. "/.config/rex/sesh-pick", ctx.client_id, ctx.session_id } },
-      },
-    }
-    if err ~= nil then error(err, 0) end
-  end,
-}
+rex.action({
+	name = "sesh",
+	title = "Sessions and Directories…",
+	run = function(ctx, args)
+		local _, err = rex.session.new_layer({
+			bounds = { 0.15, 0.1, 0.7, 0.8 },
+			focus = true,
+			layout = rex.layout.block({
+				flavor = "com.superlogical.terminal.shell",
+				options = { command = { os.getenv("HOME") .. "/.config/rex/sesh-pick", ctx.client_id, ctx.session_id } },
+			}),
+		})
+		if err ~= nil then
+			error(err, 0)
+		end
+	end,
+})
 rex.bind(prefix .. ">s", "sesh")
 
 -- <prefix> | and -: split right / down
@@ -51,27 +53,38 @@ rex.bind("resize/enter", "client.mode.exit")
 -- (labelled in .zshrc) has focus the key passes through to it; otherwise focus
 -- moves to the neighbouring pane.
 local function is_atuin(block_id)
-  -- Rex reports the popup's process as "login", so go by its label
-  local res = rex.session.list_blocks{}
-  for _, b in ipairs(res and res.blocks or {}) do
-    if b.block_id == block_id then return b.label == "atuin" end
-  end
-  return false
+	-- Rex reports the popup's process as "login", so go by its label
+	local res = rex.session.list_blocks({})
+	for _, b in ipairs(res and res.blocks or {}) do
+		if b.block_id == block_id then
+			return b.label == "atuin"
+		end
+	end
+	return false
 end
 
 local function is_vim(block_id)
-  if block_id == nil then return false end
-  local ok, p = pcall(rex.block.call, "com.superlogical.terminal", "process", { block_id = block_id })
-  if not ok or type(p) ~= "table" or p.foreground == nil then return false end
-  local name = p.foreground.argv0 or p.foreground.name or ""
-  name = name:match("[^/]*$")
-  return name:match("^g?n?vim?x?$") ~= nil or name == "view" or name == "fzf"
+	if block_id == nil then
+		return false
+	end
+	local ok, p = pcall(rex.block.call, "com.superlogical.terminal", "process", { block_id = block_id })
+	if not ok or type(p) ~= "table" or p.foreground == nil then
+		return false
+	end
+	local name = p.foreground.argv0 or p.foreground.name or ""
+	name = name:match("[^/]*$")
+	return name:match("^g?n?vim?x?$") ~= nil or name == "view" or name == "fzf"
 end
 
 for key, dir in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
-  rex.bind("ctrl+" .. key, function(ctx, ev)
-    if is_vim(ctx.block_id) or is_atuin(ctx.block_id) then return false end
-    rex.session.focus_direction{ direction = dir }
-    return true
-  end)
+	rex.bind("ctrl+" .. key, function(ctx, ev)
+		if is_vim(ctx.block_id) or is_atuin(ctx.block_id) then
+			return false
+		end
+		rex.session.focus_direction({ direction = dir })
+		return true
+	end)
 end
+
+-- match tmux `<leader>]` to enter vim copy mode; existing default 'shift-cmd-c' still works
+rex.bind("ctrl+space>]", "pane.copy_mode.enter")
