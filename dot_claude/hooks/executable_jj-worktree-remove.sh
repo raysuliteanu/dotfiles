@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# WorktreeRemove hook: undo jj-worktree-create.sh. Forgets the jj workspace and
-# deletes its directory; only deletes directories that are jj workspaces.
+# WorktreeRemove hook: undo jj-worktree-create.sh. Forgets the jj workspace
+# (which also removes its colocated git worktree) and deletes its directory;
+# only deletes directories that are jj workspaces. Claude never calls this for
+# subagent/workflow worktrees; those stay on disk until removed by hand.
 set -euo pipefail
 
 input=$(cat)
-cwd=$(jq -r '.cwd' <<< "$input")
-path=$(jq -r '.worktree_path' <<< "$input")
-cd "$cwd"
+path=$(jq -er '.worktree_path' <<< "$input")
+cd "$path"
 
-if [[ -d "$path/.jj" ]]; then
+if [[ -d .jj ]]; then
     jj workspace forget "$(basename "$path")" >&2 || true
-    git worktree prune >&2 2>&1 || true
-    rm -rf "$path"
-elif [[ -e "$path/.git" ]]; then
-    git worktree remove --force "$path" >&2
+    cd /
+    rm -rf -- "$path"
+elif [[ -e .git ]]; then
+    cd /
+    git -C "$path" worktree remove --force "$path" >&2
 fi
