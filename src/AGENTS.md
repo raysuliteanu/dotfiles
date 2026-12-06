@@ -54,6 +54,9 @@ Otherwise use `git`.
 - With `jj`, use `jj commit` rather than `jj desc ... && jj new`.
 - With `jj`, refer to commits by change ID (from `jj log`), not git commit
 hash. Signing rewrites commits, so their git hashes change; change IDs do not.
+- Use worktree isolation only for parallel subagents that edit files. To
+compare implementation options sequentially, use sibling jj commits instead of
+worktrees.
 
 ## Tool Preferences
 
