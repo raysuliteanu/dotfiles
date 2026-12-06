@@ -12,14 +12,18 @@ cwd=$(jq -er '.cwd' <<<"$input")
 name=$(jq -er '.name' <<<"$input")
 cd "$cwd"
 
-if root=$(jj root 2>/dev/null); then
+# Place worktrees beside the main checkout, even when called from inside a
+# worktree, so they don't nest as <repo>-worktrees/<a>-worktrees/<b>.
+if jj root >/dev/null 2>&1; then
+  root=$(jj workspace root --name default)
   path="$(dirname "$root")/$(basename "$root")-worktrees/$name"
   mkdir -p "$(dirname "$path")"
-  # Branch from the current workspace's parent, as before; jj 0.48 would
-  # otherwise use revsets.workspace-add (the newest immutable ancestor).
-  jj workspace add --colocate --name "$name" "$path" >&2
+  # Branch from the current workspace's parent; jj 0.48 would otherwise use
+  # revsets.workspace-add (the newest immutable ancestor, root in a repo
+  # without a trunk, leaving the agent an empty checkout).
+  jj workspace add --colocate --name "$name" -r '@-' "$path" >&2
 else
-  root=$(git rev-parse --show-toplevel)
+  root=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
   path="$(dirname "$root")/$(basename "$root")-worktrees/$name"
   mkdir -p "$(dirname "$path")"
   git worktree add --detach "$path" HEAD >&2
