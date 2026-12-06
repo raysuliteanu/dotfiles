@@ -130,6 +130,7 @@
     }
   },
   "permissions": {
+    "defaultMode": "auto",
     "deny": [
       "Read(~/.zshrc-secret)",
       "Edit(~/.zshrc-secret)",
