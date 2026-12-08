@@ -1,14 +1,22 @@
 {
+  "env": {
+    "TMUX": "",
+    "TMUX_TMPDIR": "/Users/raysuliteanu/.cache/claude-tmux"
+  },
   "attribution": {
     "commit": "",
     "pr": "",
     "sessionUrl": false
   },
-  "model": "opus[1m]",
-  "env": {
-    "TMUX": "",
-    "TMUX_TMPDIR": "/Users/raysuliteanu/.cache/claude-tmux"
+  "permissions": {
+    "deny": [
+      "Read(~/.zshrc-secret)",
+      "Edit(~/.zshrc-secret)",
+      "Bash(*zshrc-secret*)"
+    ],
+    "defaultMode": "auto"
   },
+  "model": "opus[1m]",
   "hooks": {
     "PreToolUse": [
       {
@@ -111,30 +119,24 @@
     "claude-md-management@claude-plugins-official": false,
     "commit-commands@claude-plugins-official": true,
     "security-guidance@claude-plugins-official": true,
-    "claude-code-setup@claude-plugins-official": true
+    "claude-code-setup@claude-plugins-official": true,
+    "engineering@synced": false,
+    "cc-plugin-you-should-know@builtin": true
   },
   "extraKnownMarketplaces": {},
   "syntaxHighlightingDisabled": true,
   "alwaysThinkingEnabled": true,
   "effortLevel": "medium",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
   "awaySummaryEnabled": false,
   "autoUpdatesChannel": "stable",
   "minimumVersion": "2.1.136",
   "tui": "fullscreen",
   "theme": "dark",
   "remoteControlAtStartup": true,
-  "agentPushNotifEnabled": true,
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "medium"
-    }
-  },
-  "permissions": {
-    "defaultMode": "auto",
-    "deny": [
-      "Read(~/.zshrc-secret)",
-      "Edit(~/.zshrc-secret)",
-      "Bash(*zshrc-secret*)"
-    ]
-  }
+  "agentPushNotifEnabled": true
 }
