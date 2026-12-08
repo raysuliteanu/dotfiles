@@ -186,11 +186,18 @@ if [[ -n ${REX_BLOCK-} && -z ${TMUX-} ]] && (( $+functions[__atuin_search_cmd] )
   functions -c __atuin_search_cmd __atuin_search_cmd_inline
 
   __atuin_search_cmd() {
-    local dir req res
+    local dir req res window_id
+    # The session's active tab may belong to another client. Anchor the
+    # popup to the tab containing the shell that received the keypress.
+    window_id=$(command rex block inspect "$REX_BLOCK" --json 2>/dev/null </dev/null |
+      command jq -er '.block.window_id | strings | select(length > 0)') || {
+      __atuin_search_cmd_inline "$@"
+      return
+    }
     dir=$(command mktemp -d) || return 1
     # env assignments are separate arguments, so the query needs no quoting
-    req=$(command jq -nc --arg cwd "$PWD" '{
-        bounds: [0.1, 0.2, 0.8, 0.6], focus: true,
+    req=$(command jq -nc --arg cwd "$PWD" --arg window "$window_id" '{
+        window_id: $window, bounds: [0.1, 0.2, 0.8, 0.6], focus: true,
         layout: {block: {flavor: "com.superlogical.terminal.shell", label: "atuin",
           options: {shell: "none", cwd: $cwd, command: $ARGS.positional}}}}' \
       --args -- /usr/bin/env "PATH=$PATH" "ATUIN_SESSION=$ATUIN_SESSION" ATUIN_SHELL=zsh \
@@ -206,7 +213,7 @@ if [[ -n ${REX_BLOCK-} && -z ${TMUX-} ]] && (( $+functions[__atuin_search_cmd] )
     command rex api call -s "$REX_BLOCK" session.close_layer \
       "$(command jq -c '{layer_id}' <<<"$res")" &>/dev/null </dev/null
     # with splits, Rex may have moved focus to another pane
-    command rex focus -s "$REX_BLOCK" "$REX_BLOCK" &>/dev/null </dev/null
+    command rex focus -s "$REX_BLOCK" -w "$window_id" "$REX_BLOCK" &>/dev/null </dev/null
     [[ -f $dir/result ]] && print -r -- "$(<$dir/result)"
     command rm -r "$dir"
   }
