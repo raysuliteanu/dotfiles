@@ -2,7 +2,7 @@
 # sesh-style picker for Rex: fuzzy-find local & remote running sessions and
 # directories from zoxide, ~/.config, or fd. Picking a session switches to it;
 # picking a directory switches to the session named after it on that machine,
-# creating one there if needed. Run by the "sesh" action in init.lua, which
+# creating one there if needed. Run by the "sesh" action in sesh.lua, which
 # passes the Rex client ID to switch, the current session, and (when remote)
 # the current host label via PICK_HOST. The current session is left out, and the
 # session last switched away from with this picker is listed (and selected)
@@ -23,14 +23,18 @@ export PATH
 
 last_file=${XDG_STATE_HOME:-$HOME/.local/state}/rex/sesh-last
 remote_timeout=${REX_SESH_REMOTE_TIMEOUT:-3s}
+configs_dir=${REX_SESH_CONFIGS_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}}
+find_dir=${REX_SESH_FIND_DIR:-$HOME}
+find_depth=${REX_SESH_FIND_DEPTH:-2}
 
 # Rows are kind <TAB> display <TAB> value <TAB> host.
-#   s: session (value=session_id, host="" for local Mac or host label for remote)
+#   s: session (value=session_id, host="" for local server or host label for remote)
 #   o: offline host marker (value=host, host=host)
-#   d: directory (value=abs path, host="" for local Mac or host label for remote)
+#   d: directory (value=abs path, host="" for local server or host label for remote)
 rows() {
   local tilde="~" home=${1:-$HOME} host=${2-}
-  sed 's:/$::' | while IFS= read -r dir; do
+  while IFS= read -r dir; do
+    dir=${dir%/}
     [[ -n $dir ]] || continue
     local disp=$dir
     if [[ $dir == "$home" ]]; then
@@ -40,6 +44,26 @@ rows() {
     fi
     printf 'd\t  %s\t%s\t%s\n' "$disp" "$dir" "$host"
   done
+}
+
+find_dirs() {
+  local dir=$1 depth=$2
+  [[ -d $dir ]] || return 0
+  if command -v fd >/dev/null 2>&1; then
+    fd -H -d "$depth" -t d -E .Trash . "$dir"
+  elif command -v fdfind >/dev/null 2>&1; then
+    fdfind -H -d "$depth" -t d -E .Trash . "$dir"
+  else
+    find "$dir" -maxdepth "$depth" -mindepth 1 -type d -not -path '*/.Trash*' 2>/dev/null || true
+  fi
+}
+
+local_zoxide() {
+  if command -v zoxide >/dev/null 2>&1; then
+    zoxide query -l
+  else
+    find "$HOME" -maxdepth 2 -mindepth 1 -type d 2>/dev/null || true
+  fi
 }
 
 remote_zoxide() {
@@ -78,69 +102,70 @@ list_sessions() {
     fi
   fi
 
-  tmp=$(mktemp -d)
-  rex ls --json >"$tmp/local.json" 2>/dev/null || echo '{"sessions":[]}' >"$tmp/local.json"
-  self_host_id=$(rex whoami --json 2>/dev/null | jq -r '.host_id // empty' || true)
+  (
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    rex ls --json >"$tmp/local.json" 2>/dev/null || echo '{"sessions":[]}' >"$tmp/local.json"
+    self_host_id=$(rex whoami --json 2>/dev/null | jq -r '.host_id // empty' || true)
 
-  local hosts=() h
-  while IFS= read -r h; do
-    [[ -n $h ]] && hosts+=("$h")
-  done < <(
-    rex hosts --json 2>/dev/null | jq -r --arg self "$self_host_id" '
-      (.hosts // [])[]?.host
-      | select(.label != null and .label != "" and (.host_id // "") != $self)
-      | .label
-    ' || true
-  )
+    local hosts=() h
+    while IFS= read -r h; do
+      [[ -n $h ]] && hosts+=("$h")
+    done < <(
+      rex hosts --json 2>/dev/null | jq -r --arg self "$self_host_id" '
+        (.hosts // [])[]?.host
+        | select(.label != null and .label != "" and (.host_id // "") != $self)
+        | .label
+      ' || true
+    )
 
-  local idx=0 pids=()
-  for h in "${hosts[@]+"${hosts[@]}"}"; do
-    (
-      if rex --timeout "$remote_timeout" -S "$h" ls --json >"$tmp/host-$idx.json" 2>/dev/null; then
-        printf 'ok\t%s\n' "$h" >"$tmp/host-$idx.meta"
-      else
-        printf 'offline\t%s\n' "$h" >"$tmp/host-$idx.meta"
-      fi
-    ) &
-    pids+=("$!")
-    idx=$((idx + 1))
-  done
-  for pid in "${pids[@]+"${pids[@]}"}"; do
-    wait "$pid" || true
-  done
+    local idx=0 pids=()
+    for h in "${hosts[@]+"${hosts[@]}"}"; do
+      (
+        if rex --timeout "$remote_timeout" -S "$h" ls --json >"$tmp/host-$idx.json" 2>/dev/null; then
+          printf 'ok\t%s\n' "$h" >"$tmp/host-$idx.meta"
+        else
+          printf 'offline\t%s\n' "$h" >"$tmp/host-$idx.meta"
+        fi
+      ) &
+      pids+=("$!")
+      idx=$((idx + 1))
+    done
+    for pid in "${pids[@]+"${pids[@]}"}"; do
+      wait "$pid" || true
+    done
 
-  {
-    jq -c '.sessions[]? | {session_id, label, host: ""}' "$tmp/local.json"
+    {
+      jq -c '.sessions[]? | {session_id, label, host: ""}' "$tmp/local.json"
+      local i status host
+      for ((i = 0; i < idx; i++)); do
+        IFS=$'\t' read -r status host <"$tmp/host-$i.meta"
+        if [[ $status == ok ]]; then
+          jq -c --arg host "$host" '.sessions[]? | {session_id, label, host: $host}' "$tmp/host-$i.json"
+        fi
+      done
+    } | jq -rs \
+      --arg cur "${PICK_CURRENT-}" \
+      --arg last_host "$last_host" \
+      --arg last_id "$last_id" '
+        [ .[] | select(.session_id != $cur) ]
+        | sort_by(.session_id != $last_id or .host != $last_host)
+        | .[]
+        | if .host == "" then
+            "s\t\u001b[32m● \(.label)\u001b[0m\t\(.session_id)\t"
+          else
+            "s\t\u001b[32m● \(.label) (\(.host))\u001b[0m\t\(.session_id)\t\(.host)"
+          end
+      '
+
     local i status host
     for ((i = 0; i < idx; i++)); do
       IFS=$'\t' read -r status host <"$tmp/host-$i.meta"
-      if [[ $status == ok ]]; then
-        jq -c --arg host "$host" '.sessions[]? | {session_id, label, host: $host}' "$tmp/host-$i.json"
+      if [[ $status != ok ]]; then
+        printf 'o\t\033[2m○ (%s - offline)\033[0m\t%s\t%s\n' "$host" "$host" "$host"
       fi
     done
-  } | jq -rs \
-    --arg cur "${PICK_CURRENT-}" \
-    --arg last_host "$last_host" \
-    --arg last_id "$last_id" '
-      [ .[] | select(.session_id != $cur) ]
-      | sort_by(.session_id != $last_id or .host != $last_host)
-      | .[]
-      | if .host == "" then
-          "s\t\u001b[32m● \(.label)\u001b[0m\t\(.session_id)\t"
-        else
-          "s\t\u001b[32m● \(.label) (\(.host))\u001b[0m\t\(.session_id)\t\(.host)"
-        end
-    '
-
-  local i status host
-  for ((i = 0; i < idx; i++)); do
-    IFS=$'\t' read -r status host <"$tmp/host-$i.meta"
-    if [[ $status != ok ]]; then
-      printf 'o\t\033[2m○ (%s - offline)\033[0m\t%s\t%s\n' "$host" "$host" "$host"
-    fi
-  done
-
-  rm -rf "$tmp"
+  )
 }
 
 list() {
@@ -154,41 +179,17 @@ list() {
     if [[ -n ${PICK_HOST-} ]]; then
       remote_zoxide "$PICK_HOST"
     else
-      zoxide query -l | rows "$HOME" ""
+      local_zoxide | rows "$HOME" ""
     fi
     ;;
-  configs) fd -H -t d -d 1 . "$HOME/.config" | rows "$HOME" "" ;;
-  find) fd -H -d 2 -t d -E .Trash . "$HOME" | rows "$HOME" "" ;;
+  configs) find_dirs "$configs_dir" 1 | rows "$HOME" "" ;;
+  find) find_dirs "$find_dir" "$find_depth" | rows "$HOME" "" ;;
   esac
 }
 
-apply_pick() {
-  local pick=$1 client=$2 cur=${3-}
-  local kind _ value host id name target_client cur_host h
-
-  IFS=$'\t' read -r kind _ value host <<<"$pick"
-
-  case $kind in
-  o)
-    return 0
-    ;;
-  d)
-    name=$(basename "$value")
-    if [[ -n $host ]]; then
-      id=$(rex --timeout "$remote_timeout" -S "$host" ls --json | jq -r --arg n "$name" 'first(.sessions[] | select(.label == $n) | .session_id) // empty')
-      [[ -n $id ]] || id=$(rex --timeout "$remote_timeout" -S "$host" new "$name" -c "$value" --json | jq -r '.session_id')
-    else
-      id=$(rex ls --json | jq -r --arg n "$name" 'first(.sessions[] | select(.label == $n) | .session_id) // empty')
-      [[ -n $id ]] || id=$(rex new "$name" -c "$value" --json | jq -r '.session_id')
-    fi
-    ;;
-  s)
-    id=$value
-    ;;
-  *)
-    return 0
-    ;;
-  esac
+select_session() {
+  local id=$1 host=$2 client=$3 cur=${4-}
+  local target_client cur_host h
 
   if [[ -n $host ]]; then
     # Resolve the app's client label (or remote app client ID) on the remote host,
@@ -223,6 +224,52 @@ apply_pick() {
   fi
 }
 
+apply_pick() {
+  local pick=$1 client=$2 cur=${3-}
+  local kind _ value host id name
+
+  IFS=$'\t' read -r kind _ value host <<<"$pick"
+
+  case $kind in
+  o)
+    return 0
+    ;;
+  d)
+    name=$(basename "$value")
+    if [[ -n $host ]]; then
+      id=$(rex --timeout "$remote_timeout" -S "$host" ls --json | jq -r --arg n "$name" 'first(.sessions[] | select(.label == $n) | .session_id) // empty')
+      [[ -n $id ]] || id=$(rex --timeout "$remote_timeout" -S "$host" new "$name" -c "$value" --json | jq -r '.session_id')
+    else
+      id=$(rex ls --json | jq -r --arg n "$name" 'first(.sessions[] | select(.label == $n) | .session_id) // empty')
+      [[ -n $id ]] || id=$(rex new "$name" -c "$value" --json | jq -r '.session_id')
+    fi
+    ;;
+  s)
+    id=$value
+    ;;
+  *)
+    return 0
+    ;;
+  esac
+
+  select_session "$id" "$host" "$client" "$cur"
+}
+
+switch_last() {
+  local client=$1 cur=${2-}
+  [[ -f $last_file ]] || return 0
+  local last_raw last_host="" last_id=""
+  last_raw=$(<"$last_file")
+  if [[ $last_raw == *$'\t'* ]]; then
+    last_host=${last_raw%%$'\t'*}
+    last_id=${last_raw#*$'\t'}
+  else
+    last_id=$last_raw
+  fi
+  [[ -n $last_id && $last_id != "$cur" ]] || return 0
+  select_session "$last_id" "$last_host" "$client" "$cur"
+}
+
 case ${1-} in
 --list)
   list "$2"
@@ -230,6 +277,10 @@ case ${1-} in
   ;;
 --apply)
   apply_pick "$2" "$3" "${4-}"
+  exit
+  ;;
+--last)
+  switch_last "$2" "${3-}"
   exit
   ;;
 esac
