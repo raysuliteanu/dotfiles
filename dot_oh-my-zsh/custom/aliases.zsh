@@ -102,6 +102,9 @@ a gst='git status'
 a gd='git diff'
 a glog='git log --oneline --graph'
 
+a jst='jj st'
+a jla='jj log -r "all()"'
+
 a tf='tail -f'
 
 # -t TUI mode; -n preserve newlines from source document (for wrapping)
