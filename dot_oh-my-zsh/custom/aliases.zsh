@@ -71,24 +71,15 @@ a laR='ls -alR'
 a lrt='ls -l -snew'
 a lart='ls -la -snew'
 
-a warp='warp-terminal > /dev/null 2>&1 &'
-
 a kscope='cscope -kd -p 3'
-
-a wezterm='open-wezterm-here &'
 
 a obs="fd -E .git -e .md --base-directory ~/Documents/Obsidian/Ray . | fzf --preview 'bat ~/Documents/Obsidian/Ray/{}' --bind 'enter:become(nvim '~/Documents/Obsidian/Ray/{}')'"
 
-# taskwarrior
-a t=task
-a ta='task add'
-a ts='task start'
-a tst='task stop'
-a td='task done'
-a tan='task ann'
-a tc='task calendar'
-a tctx='task context'
-a to=taskopen
+a t=tracker
+a ta='t add'
+a ts='t start'
+a td='t done'
+a tl='t list'
 
 # codecrafters
 a ccs='codecrafters submit'
@@ -103,6 +94,8 @@ a gd='git diff'
 a glog='git log --oneline --graph'
 
 a jst='jj st'
+a jd='jj diff'
+a jg='jj git'
 a jla='jj log -r "all()"'
 
 a tf='tail -f'
