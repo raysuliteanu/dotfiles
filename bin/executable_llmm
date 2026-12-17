@@ -45,6 +45,16 @@ human_bytes() {
   awk -v b="$1" 'BEGIN { split("B K M G T", u); i = 1; while (b >= 1024 && i < 5) { b /= 1024; i++ } printf "%.1f%s\n", b, u[i] }'
 }
 
+# hf for commands that contact Hugging Face: with the token from 1Password if its
+# shell plugin is set up ('op plugin init hf'). Its alias does not reach scripts.
+hf_remote() {
+  if grep -qsE 'op plugin run -- hf( |"|$)' "$HOME/.config/op/plugins.sh"; then
+    op plugin run -- hf "$@"
+  else
+    hf "$@"
+  fi
+}
+
 # Cached models as JSON (hf prints cache warnings on stderr; drop them)
 cache_json() {
   hf cache ls --json "$@" 2>/dev/null
@@ -133,10 +143,10 @@ cmd_get() {
   repo=${repo%%/tree/*}
   repo=${repo%/}
   [[ $repo == */* ]] || die "expected <owner>/<name>, got '$repo'"
-  size=$(hf models info "$repo" --expand usedStorage --json 2>/dev/null | jq -r '.used_storage // empty') ||
+  size=$(hf_remote models info "$repo" --expand usedStorage --json 2>/dev/null | jq -r '.used_storage // empty') ||
     die "model '$repo' not found on Hugging Face"
   [[ -n $size ]] && echo "Downloading $repo (repo size ~$(human_bytes "$size"); less if using --include)"
-  hf download "$repo" "$@"
+  hf_remote download "$repo" "$@"
 }
 
 cmd_rm() {
@@ -168,7 +178,7 @@ cmd_update() {
   fi
   for id in "${ids[@]}"; do
     local_sha=$(cat "$(repo_dir "$id")/refs/main" 2>/dev/null || true)
-    if ! remote_sha=$(hf models info "$id" --json 2>/dev/null | jq -r '.sha // empty') || [[ -z $remote_sha ]]; then
+    if ! remote_sha=$(hf_remote models info "$id" --json 2>/dev/null | jq -r '.sha // empty') || [[ -z $remote_sha ]]; then
       echo "?  $id: could not query Hugging Face (gated, removed, or offline?)"
       continue
     fi
@@ -176,7 +186,7 @@ cmd_update() {
       echo "ok $id: up to date"
     else
       echo ">> $id: ${local_sha:0:12} -> ${remote_sha:0:12}, downloading"
-      hf download "$id" >/dev/null
+      hf_remote download "$id" >/dev/null
       updated=1
     fi
   done
@@ -199,7 +209,7 @@ cmd_search() {
   (($# >= 1)) || die "usage: search <query>"
   {
     printf 'MODEL\tDOWNLOADS\tLIKES\tCREATED\n'
-    hf models ls --search "$*" --author mlx-community --sort downloads --limit 25 --json 2>/dev/null |
+    hf_remote models ls --search "$*" --author mlx-community --sort downloads --limit 25 --json 2>/dev/null |
       jq -r '.[] | [.id, .downloads, .likes, .created_at[0:10]] | @tsv'
   } | column -t -s $'\t'
 }
