@@ -3,3 +3,6 @@ alias aws="op plugin run -- aws"
 huggingface-cli() {
     op plugin run -- huggingface-cli "$@"
 }
+hf() {
+    op plugin run -- hf "$@"
+}
