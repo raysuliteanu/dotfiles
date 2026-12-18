@@ -57,6 +57,14 @@ hash. Signing rewrites commits, so their git hashes change; change IDs do not.
 - Use worktree isolation only for parallel subagents that edit files. To
 compare implementation options sequentially, use sibling jj commits instead of
 worktrees.
+- `jj workspace add` (colocated) turns on git's
+`extensions.relativeWorktrees` in `.git/config`, and forgetting the workspace
+leaves it on. Git before 2.48, as in older Docker images, then refuses the
+repository ("unknown repository extension"), so builds that ask git for
+their commit or branch quietly lose it. Once no workspace remains, run
+`git config --local --unset extensions.relativeWorktrees`, and make the
+build pick git up again (cargo, for one, does not rerun a build script
+just because git works again).
 
 ## Tool Preferences
 
