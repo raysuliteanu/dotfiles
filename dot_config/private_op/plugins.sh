@@ -6,3 +6,6 @@ huggingface-cli() {
 hf() {
     op plugin run -- hf "$@"
 }
+gh() {
+    op plugin run -- gh "$@"
+}
