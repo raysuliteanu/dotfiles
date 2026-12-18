@@ -132,3 +132,5 @@ a tm='sesh connect $(sesh list | fzf)'
 a ts=tailscale
 
 a atr='atuin threads resume'
+
+a jl='just --list'
