@@ -32,6 +32,17 @@ unless explicitly requested.
 - Never hardcode secrets, tokens, or credentials.
 - Validate external input at system boundaries and fail clearly.
 - Do not leak sensitive information in logs, error messages, or commits.
+- Tokens for CLIs (`GH_TOKEN`, `HF_TOKEN`, `OPENROUTER_API_KEY`) come from the
+1Password Environment "Mac Mini", mounted at `~/.config/op-env/mac-mini.env`.
+The mount is a named pipe, not a file: it exists only while the 1Password app
+runs, and the first read after each unlock asks for approval. `with_op_env`
+in `~/.zshrc` reads one variable from it for `gh`, `hf` and `pi`, and falls
+back to `op plugin run` when it is missing. The mount is a setting of each
+device's 1Password app, not a dotfile: on a new machine, make
+`~/.config/op-env` (mode 700), then mount the Environment there, in the
+1Password app or with the 1Password MCP server's `create_local_env_file`.
+Never print the pipe's contents, copy it to a file, or point a file watcher
+at it.
 
 ## Verification
 
