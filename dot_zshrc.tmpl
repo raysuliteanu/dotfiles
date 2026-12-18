@@ -125,6 +125,9 @@ if [ -p $HOME/.config/op-env/mac-mini.env ]; then
   gh() {
     GH_TOKEN="$(sed -n 's/^GH_TOKEN=//p' $HOME/.config/op-env/mac-mini.env)" command gh "$@"
   }
+  pi() {
+    OPENROUTER_API_KEY="$(sed -n 's/^OPENROUTER_API_KEY=//p' $HOME/.config/op-env/mac-mini.env)" command pi "$@"
+  }
 fi
 
 source <(fzf --zsh)
@@ -231,15 +234,9 @@ fi
 # starship https://starship.rs/
 eval "$(starship init zsh)"
 
-if [ -e $HOME/.deno/env ]; then
-    . "$HOME/.deno/env"
-fi
-
 export PATH=$PATH:$BREW_PREFIX/lib/ruby/gems/3.3.0/bin
 
 set -o ignoreeof
-
-[ -r "$HOME/.zshrc-secret" ] && source "$HOME/.zshrc-secret"
 
 export PATH="$HOME/.local/bin:$PATH"
 
