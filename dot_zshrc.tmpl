@@ -118,17 +118,29 @@ if [ -e $HOME/.config/op/plugins.sh ]; then
   source $HOME/.config/op/plugins.sh
 fi
 
-# gh with GH_TOKEN from the 1Password Environment "Mac Mini", mounted as a
-# .env file (a named pipe): one approval per 1Password unlock, not one per
-# command as with the plugin's gh(), which this replaces.
-if [ -p $HOME/.config/op-env/mac-mini.env ]; then
-  gh() {
-    GH_TOKEN="$(sed -n 's/^GH_TOKEN=//p' $HOME/.config/op-env/mac-mini.env)" command gh "$@"
-  }
-  pi() {
-    OPENROUTER_API_KEY="$(sed -n 's/^OPENROUTER_API_KEY=//p' $HOME/.config/op-env/mac-mini.env)" command pi "$@"
-  }
-fi
+# Runs a command with one variable from the 1Password Environment "Mac Mini",
+# mounted as a .env file: a named pipe that exists only while 1Password runs,
+# and needs one approval per unlock. Checked at each call, so it works however
+# 1Password came and went. Without the pipe, the command falls back to the op
+# plugin (which asks every time) if FALLBACK is "plugin", or runs as it is.
+# Usage: with_op_env VARIABLE FALLBACK COMMAND [ARGS...]
+with_op_env() {
+  local name=$1 fallback=$2
+  shift 2
+  local file=$HOME/.config/op-env/mac-mini.env
+  if [[ -p $file ]]; then
+    env "$name=$(sed -n "s/^$name=//p" $file)" "$@"
+  elif [[ $fallback == plugin ]]; then
+    op plugin run -- "$@"
+  else
+    command "$@"
+  fi
+}
+# These replace the plugin's functions from plugins.sh.
+gh() { with_op_env GH_TOKEN plugin gh "$@" }
+hf() { with_op_env HF_TOKEN plugin hf "$@" }
+huggingface-cli() { with_op_env HF_TOKEN plugin huggingface-cli "$@" }
+pi() { with_op_env OPENROUTER_API_KEY none pi "$@" }
 
 source <(fzf --zsh)
 
