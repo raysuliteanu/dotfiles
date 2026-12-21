@@ -59,8 +59,11 @@ available.
 - Follow conventional commits when writing commit messages.
 - Explain non-obvious trade-offs in commit messages when appropriate.
 - Do not add AI co-author trailers.
-- If a project has a `.jj/` directory, use `jj` for source control operations.
-Otherwise use `git`.
+- If a project has a `.jj/` directory, use `jj` for every source control
+operation (commit, log, status, diff, branches), even when other instructions,
+skills or examples say `git`. Check for `.jj/` before the first source control
+command in a session. Otherwise use `git`. Read-only `gh` commands that need a
+git commit hash are fine.
 - Use `git mv` for tracked file moves.
 - With `jj`, use `jj commit` rather than `jj desc ... && jj new`.
 - With `jj`, refer to commits by change ID (from `jj log`), not git commit
