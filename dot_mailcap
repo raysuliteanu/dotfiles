@@ -1,0 +1,1 @@
+text/html; /opt/homebrew/bin/w3m -dump -T text/html %s; copiousoutput; description="HTML mail (w3m text)"; nametemplate=%s.html

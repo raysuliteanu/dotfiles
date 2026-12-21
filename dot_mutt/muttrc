@@ -3,27 +3,33 @@ set realname = "Ray Suliteanu"
 set from = "raysuliteanu@pm.me"
 set use_from = yes
 
-# IMAP settings (Proton Bridge)
+# IMAP settings (Proton Mail Bridge, local loopback only)
+# Bridge username shown in Bridge > your account > IMAP/SMTP details.
+# Password is the Bridge-generated password, stored in 1Password:
+#   vault: Personal, item: proton-bridge-neomutt, field: password
 set imap_user = "raysuliteanu@proton.me"
-set imap_pass = "qLQ_EGJLpNbIn0pRQ2-DDw"
+set imap_pass = "`/opt/homebrew/bin/op read --no-newline op://Personal/proton-bridge-neomutt/password`"
+set imap_authenticators = "plain"
 
 set folder = "imap://127.0.0.1:1143/"
 set spoolfile = "+INBOX"
 set postponed = "+Drafts"
 set record = "+Sent"
+set trash = "+Trash"
 
-# SMTP settings (Proton Bridge)
-set smtp_url = "smtp://raysuliteanu@pm.me@127.0.0.1:1025/"
-set smtp_pass = "qLQ_EGJLpNbIn0pRQ2-DDw"
+# SMTP settings (Proton Mail Bridge, local loopback only)
+set smtp_url = "smtp://127.0.0.1:1025/"
+set smtp_user = "raysuliteanu@proton.me"
+set smtp_pass = "`/opt/homebrew/bin/op read --no-newline op://Personal/proton-bridge-neomutt/password`"
+set smtp_authenticators = "plain"
 
-# TLS disabled (local only)
+# TLS disabled (local only; Bridge serves plaintext on 127.0.0.1)
 set ssl_starttls = no
 set ssl_force_tls = no
 
 # UI niceties
 set header_cache = ~/.mutt/cache/headers
 set message_cachedir = ~/.mutt/cache/bodies
-set certificate_file = ~/.mutt/certificates
 
 set sidebar_visible = yes
 set sidebar_width = 25
@@ -37,6 +43,17 @@ set sidebar_format = "%D%* %?N?%N?"
 bind index J sidebar-next
 bind index K sidebar-prev
 bind index L sidebar-open
+
+# HTML mail
+# Prefer a text/plain alternative when present; render HTML-only mail
+# to text via ~/.mailcap (w3m -dump) when viewing in the pager.
+alternative_order text/plain text/enriched text/html
+auto_view text/html
+set pipe_decode = yes
+# U: pick/open links in the message with urlscan (opens in browser)
+macro index,pager U "<pipe-message>urlscan<enter>" "open links with urlscan"
+# B: open the HTML part in the default browser (macOS `open`)
+macro index,pager B "<pipe-message>~/.mutt/open-html<enter>" "open HTML part in browser"
 
 source ~/.mutt/gruvbox/colors-gruvbox-shuber.muttrc
 source ~/.mutt/gruvbox/colors-gruvbox-shuber-extended.muttrc
