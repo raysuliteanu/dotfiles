@@ -40,19 +40,27 @@ a bsr='brew services run'
 a h=history
 a c=clear
 
-# in ~/.zshenv the env var LESS=-RF is applied for both less and more with this alias
-a more='less'
+# Aliases that shadow standard commands with a different tool. Claude Code
+# snapshots this shell's aliases for its agents, so skip them there
+# (CLAUDECODE=1): bat can page and hang, eza reads ls flags differently, and
+# rg -i / fd -H / cd=z silently change results.
+if [[ -z $CLAUDECODE ]]; then
+  # in ~/.zshenv the env var LESS=-RF is applied for both less and more with this alias
+  a more='less'
+  a top=btop
+  a cat=bat
+  a du=dust
+  a fd='fd -H'
+  a cd=z
+  a rg='rg -i'
+  a ls='eza --icons --git'
+fi
 
-a top=btop
-a cat=bat
+
 a e=emacs
-a du=dust
-a fd='fd -H'
 a fdni='fd --no-ignore -H'
-a cd=z
 a lg=lazygit
 a lj=lazyjj
-a rg='rg -i'
 
 a dps='docker ps'
 a ds='docker search'
@@ -60,7 +68,6 @@ a docker-use-context='docker context use $(docker context ls -q | fzf --height=1
 
 a k=kubectl
 
-a ls='eza --icons --git'
 a l='ls -l'
 a ll='ls -l'
 a lL='ls -lX' # eza -X == ls -L
