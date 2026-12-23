@@ -80,7 +80,7 @@ a lart='ls -la -snew'
 
 a kscope='cscope -kd -p 3'
 
-a obs="fd -E .git -e .md --base-directory ~/Documents/Obsidian/Ray . | fzf --preview 'bat ~/Documents/Obsidian/Ray/{}' --bind 'enter:become(nvim '~/Documents/Obsidian/Ray/{}')'"
+a obs="fd -E .git -e .md --base-directory ~/Documents/Ray . | fzf --preview 'bat ~/Documents/Ray/{}' --bind 'enter:become(nvim '~/Documents/Ray/{}')'"
 
 a t=tracker
 a ta='t add'
