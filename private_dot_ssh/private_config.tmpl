@@ -7,8 +7,6 @@ Host tangled.org
     IdentityFile ~/.ssh/tangled.pub
     IdentitiesOnly yes
     ForwardAgent no
-Host *
-    ForwardAgent yes
 Host kidoni
     HostName kidoni
     User ray
@@ -25,3 +23,5 @@ Host codeberg.org
     HostName codeberg.org
     PreferredAuthentications publickey
     ForwardAgent no
+Host *
+    ForwardAgent yes
