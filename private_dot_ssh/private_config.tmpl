@@ -1,4 +1,12 @@
 Include "/Users/raysuliteanu/.config/rex/ssh_config"
+# Before "Host *": ssh keeps the first value it finds for each setting.
+# A knot checks only the first key offered, so offer only the one that the
+# Tangled account publishes. The private half stays in the agent.
+Host tangled.org
+    User git
+    IdentityFile ~/.ssh/tangled.pub
+    IdentitiesOnly yes
+    ForwardAgent no
 Host *
     ForwardAgent yes
 Host kidoni
